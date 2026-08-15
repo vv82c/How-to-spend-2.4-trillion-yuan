@@ -7,8 +7,28 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--gold:#f6c453;--bg:#14111f;--card:#1f1a30;--card2:#2a2340;--text:#eae6f5;--dim:#8f88a8;--green:#7ec850;--red:#e05a5a}
-body{background:radial-gradient(1200px 800px at 50% -10%,#2a2340 0%,var(--bg) 60%);color:var(--text);font-family:"Microsoft YaHei",system-ui,sans-serif;min-height:100vh;padding:16px}
-#app{max-width:560px;margin:0 auto}
+body{color:var(--text);font-family:"Microsoft YaHei",system-ui,sans-serif;min-height:100vh;padding:16px;transition:background .5s}
+/* ===== 背景主题(纯渐变)===== */
+body.theme-vault{
+  --bg:#160d05; --card:#271b0e; --card2:#342516;
+  background:radial-gradient(1000px 620px at 50% -8%, #41280f 0%, #261608 48%, #150c04 100%);
+}
+body.theme-velvet{
+  --bg:#170709; --card:#2b1017; --card2:#3a1720;
+  background:radial-gradient(900px 560px at 50% -6%, #541622 0%, #2c0d15 48%, #170609 100%);
+}
+body.theme-classic{
+  --bg:#14111f; --card:#1f1a30; --card2:#2a2340;
+  background:radial-gradient(1200px 800px at 50% -10%,#2a2340 0%,#14111f 60%);
+}
+#app{max-width:560px;margin:0 auto;position:relative;z-index:1}
+/* 主菜单背景图(仅主菜单;cover 适配手机竖屏与电脑横屏,居中裁切不变形) */
+body.on-menu::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    linear-gradient(rgba(12,6,2,.55), rgba(8,4,2,.68)),
+    url("image/menu.jpg") center/cover no-repeat;
+}
 .hidden{display:none!important}
 h1{font-size:26px;color:var(--gold);text-align:center;letter-spacing:3px;margin-top:8px}
 .sub{text-align:center;color:var(--dim);font-size:13px;margin:6px 0 8px}
@@ -44,6 +64,7 @@ h1{font-size:26px;color:var(--gold);text-align:center;letter-spacing:3px;margin-
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .grid.locked{opacity:.55;pointer-events:none;filter:grayscale(.4)}
 .card{background:var(--card);border:2px solid #3a3352;border-radius:12px;padding:10px 8px;text-align:center;cursor:pointer;position:relative;transition:.12s;min-height:150px;display:flex;flex-direction:column;align-items:center;gap:3px;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.card::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;border-radius:10px 10px 0 0;background:var(--rc,#c0c4cc)}
 .card:hover{border-color:var(--gold)}
 .card:active{transform:scale(.96)}
 .card.big{box-shadow:0 0 14px rgba(246,196,83,.28)}
@@ -121,6 +142,12 @@ h1{font-size:26px;color:var(--gold);text-align:center;letter-spacing:3px;margin-
 .stepper{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px}
 .stepper .qbtn{flex:0 0 auto;width:64px;font-size:24px;padding:10px 0;border-radius:12px}
 .qty-num{min-width:120px;font-size:22px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
+/* 暂停按钮 */
+.pause-btn{width:34px;height:34px;border-radius:50%;border:1px solid #3a3352;background:var(--card2);color:var(--gold);font-size:14px;cursor:pointer;flex:0 0 auto;transition:.15s}
+.pause-btn:hover{border-color:var(--gold)}
+.pause-btn:active{transform:scale(.9)}
+.pause-quote{font-size:14px;color:var(--gold);font-style:italic;line-height:1.8;margin:4px 0 12px}
+.pause-fact{font-size:11px;color:var(--dim);font-style:italic;margin:0 0 10px}
 .hold-tip{font-size:10px;color:var(--dim);margin-bottom:10px}
 .drawbar-wrap{background:#00000055;border-radius:99px;height:10px;overflow:hidden;border:1px solid #3a3352;margin-bottom:6px}
 .drawbar{height:100%;width:0%;background:linear-gradient(90deg,#b8860b,var(--gold));transition:width .1s linear}
@@ -223,6 +250,13 @@ const fmtQty = n => {
   return String(n);
 };
 const fmtFull = n => "¥" + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+/* 稀有度配色(仅用于标识元素,不污染正文可读性) */
+const RARITY = {
+  1: { name:"普通", color:"#c0c4cc" },
+  2: { name:"稀有", color:"#5a9de0" },
+  3: { name:"史诗", color:"#b06ad0" },
+  4: { name:"传说", color:"#f6c453" },
+};
 const $ = id => document.getElementById(id);
 
 /* ============ 商品数据 [名称,单价,图标,标签,稀有度,文案,单局限购] ============ */
@@ -505,6 +539,7 @@ middle:[
 ["洗车年卡",2000,"🚗",["生活","服务"],1,"车,干净。",100000],
 ["家政保洁(1年)",20000,"🧹",["生活","家政"],1,"家,整洁。",100000],
 ["绿植(全套)",5000,"🪴",["家庭","绿植"],1,"家里,有氧。",100000],
+["躺平沙发",5000,"🛋️",["家居","整活"],2,"躺平,是对资本最优雅的抵抗。",100000],
 ],
 charity:[
 ["全球疫苗基金",600000000000,"💉",["公益","医疗"],4,"买不来时间,但能买到更多人的时间。",1],
@@ -866,6 +901,7 @@ tech:[
 ["电动滑板(1万个)",20000000,"🛹",["科技","出行"],2,"最后一公里,飞起来。",10000],
 ["移动电源(1万个)",10000000,"🔌",["科技","充电"],1,"电量,焦虑?",10000],
 ["科技馆(1座)",500000000,"🔭",["科技","科普"],2,"科技,看得见。",1000],
+["电子木鱼",999,"📿",["科技","整活"],2,"敲一下,功德+1;许老板敲一天,功德还是负的。",100000],
 ],
 ent:[
 ["英超俱乐部(中游)",400000000000,"⚽",["体育","收购"],4,"教练下课费另算。",1],
@@ -1427,6 +1463,9 @@ food:[
 ["零食王国",80000000000,"🍬",["美食","产业"],4,"零食界的王国。",3],
 ["调味品帝国",40000000000,"🧂",["美食","产业"],4,"味道的帝国。",5],
 ["美食主题乐园",3000000000,"🎡",["美食","乐园"],3,"边吃边玩。",100],
+["焖子(良子同款)",15,"🍮",["美食","小吃"],1,"良子:就这口,从小吃到大。",10000000],
+["老八秘制小汉堡",8,"🍔",["美食","小吃"],2,"嘎嘣脆,鸡肉味,奥利给!配方保密,吃就完了。",10000000],
+["疯狂星期四炸鸡桶",50,"🍗",["美食","炸鸡"],1,"疯狂星期四,V 我 50,我自己买。",10000000],
 ],
 xu:[
 ["许氏帝国(全部身家·虚构)",1000000000000,"🏰",["许氏","整活"],4,"2.4万亿?还差一点。",1],
@@ -1482,6 +1521,7 @@ xu:[
 ["许氏概念车车展(1场)",300000000,"🚗",["许氏","概念车"],2,"车展,概念先行。",10],
 ["许氏冰泉联名款",100000000,"🤝",["许氏","冰泉"],2,"联名,水也时尚。",20],
 ["许氏豪宅装修(1套)",50000000,"🛋️",["许氏","豪宅"],2,"装修,豪。",20],
+["许老板上市庆功酒",8888,"🍾",["许氏","酒"],3,"恒大上市那天开的同款,喝一口,上市;再喝一口,退市。",100000],
 ],
 };
 
@@ -1557,6 +1597,42 @@ const QUOTES = {
   xu:["这局,金碧辉煌。","烂尾,也是一种行为艺术。","歌舞升平,债台高筑。","买楼送梦,售后无。","水,还是那个水。"],
   food:["民以食为天,你以食为钱。","吃饱了,钱也花完了。","这局,真香。","从街头吃到帝国,可以。"],
 };
+/* 暂停时的许老板戏谑句(每次暂停随机一句) */
+const PAUSE_QUOTES = [
+  "许老板的时间,也在某个秋天暂停过。",
+  "暂停键一按,烂尾楼的施工队也松了一口气。",
+  "账房先生:「休息?许老板也是这么想的,然后楼就没再盖起来。」",
+  "暂停中……楼可以烂尾,钱不能停。",
+  "趁暂停,许氏歌舞团又排练了一曲《难忘今宵》。",
+  "你的 2.4 万亿还在,许老板的 2.4 万亿也还在——都停在这。",
+  "暂停 3 秒。许老板的保交楼,暂停了 3 年。",
+  "「水还是那个水,时间却不是那个时间。」——账房先生",
+  "许氏冰泉:暂停的是时间,不是水。",
+  "暂停的每一秒,都是许老板和施工队谈判的时间。",
+  "趁暂停,数一数:你还有 2.4 万亿,许老板还有 2.4 万亿债。",
+  "账房先生按下了暂停,许老板按下了「继续摆烂」。",
+  "你的暂停键有回弹,许老板的保交楼没有。",
+  "暂停?许老板也想暂停,但利息不允许。",
+  "这一刻,全国只有你和许老板是静止的——你暂停了游戏,他暂停了工地。",
+  "账房先生:「年轻人,休息一下。许老板休息的时候,歌舞团都没停。」",
+  "暂停中的许氏物业:电梯照停,物业费照收。",
+  "你赢了时间,许老板输了时间——这就是差距。",
+  "听,暂停的声音——像许氏大楼封顶的鞭炮(并没有)。",
+  "暂停结束。许老板的新闻发布会也结束了,什么都没说。",
+];
+/* 暂停冷知识(按暂停秒数实时换算,纯属虚构估算) */
+function pauseFact(sec){
+  const facts = [
+    `你暂停了 ${sec} 秒——按全国每秒喝 5000 杯奶茶估算,这功夫又喝掉了 ${(sec*5000).toLocaleString()} 杯。`,
+    `暂停 ${sec} 秒,许氏冰泉按每秒卖 3000 瓶算,又卖了 ${(sec*3000).toLocaleString()} 瓶。`,
+    `这 ${sec} 秒,按每秒烧 100 万算,又烧掉了 ${(sec*100).toLocaleString()} 万。`,
+    `你暂停的 ${sec} 秒,足够许氏歌舞团跳完半支舞。`,
+    `${sec} 秒,电梯又坏了一次(许氏物业限定)。`,
+    `这 ${sec} 秒,2.4 万亿的利息又滚了 ${(sec*1200).toLocaleString()} 元。`,
+    `暂停 ${sec} 秒,足够许老板换一任足球队经理。`,
+  ];
+  return facts[Math.floor(Math.random()*facts.length)];
+}
 
 /* ============ 组合彩蛋对话 ============ */
 const EGGS = [
@@ -1655,6 +1731,130 @@ function showTitleDetail(id){
     </div>`;
 }
 
+/* 全游戏许老板彩蛋池 */
+const MILESTONE_QUOTES = {
+  25:["四分之一了。许老板的债,才还了个零头。","25%!比许老板的售楼进度快。","四分之一的钱没了,许老板四分之一的楼还没盖。"],
+  50:["一半了!许老板看了直呼内行。","50%!许老板的债要是这么还就好了。","花到一半,许老板的保交楼才打了个地基。"],
+  75:["75%!保交楼都没这么稳。","四分之三!许老板的发布会都没你进度快。","快花完了,许老板的楼还停在那。"],
+  90:["90% 了,胜利在望——比许老板的发布会靠谱。","最后 10%,许老板的债务清单还有 2.4 万亿。","冲刺了!许老板的施工队也该冲刺了。"],
+};
+const QUIT_QUOTES = [
+  "放弃?许老板也想过,但债主没同意。",
+  "这局不要了?许老板的楼也不要了。",
+  "确定?2.4 万亿还没花完呢。",
+  "许老板都没放弃过(反正也放弃不了),你要放弃?",
+  "再想想?许老板的保交楼都还在坚持(大概)。",
+];
+const OVERSPEND_QUOTES = [
+  "超支?许老板超了 2.4 万亿,你这才哪到哪。",
+  "多花的部分算你送的——许老板多欠的部分,算利息的。",
+  "超支一点就心疼?许老板超支 2.4 万亿眼睛都不眨。",
+  "你的账单超支了,许老板的债务清单表示:就这?",
+];
+const REFRESH_MILESTONES = [
+  { n:10,  q:["刷新 10 次了,比许老板换经理还勤。","10 次刷新,许氏物业的电梯都没你勤快。"] },
+  { n:50,  q:["刷新 50 次!许老板的发布会都没你次数多。","50 次了,许老板的施工队开工都没这么勤。"] },
+  { n:100, q:["100 次刷新!许老板的保交楼要是这么勤就好了。","100 次!你在刷新界超过了许老板的债务翻新速度。"] },
+  { n:200, q:["200 次……许老板的保交楼要是这么勤就好了。","200 次刷新,许老板看了想请你当项目经理。"] },
+];
+const BILL_SLOGANS = [
+  "—— 你能花光 2.4 万亿吗?——",
+  "—— 2.4万亿的账单,许老板看了都沉默。——",
+  "—— 花光 2.4 万亿?许老板:我欠过。——",
+  "—— 这账单,比许老板的债务清单短。——",
+  "—— 许老板的 2.4 万亿是欠的,你的 2.4 万亿是花的。——",
+];
+const DAILY_JOKES = [
+  "许老板:今天的挑战比我当年还难。",
+  "今日挑战,比许老板的发布会还烧脑。",
+  "坚持住——许老板的债都有人坚持还(并没有)。",
+  "今天这规则,许老板的财务总监看了都摇头。",
+  "完成今日挑战,你将超过许老板的完成率(0%)。",
+];
+const CLOUD_TOP_QUOTES = [
+  "🏆 云榜登顶!许老板想抄作业。",
+  "🏆 云榜第一!这速度,许老板的保交楼望尘莫及。",
+  "🏆 全球第一!许老板:这钱要是我的就好了。",
+];
+const DEX_FULL_QUOTES = [
+  "🏅 图鉴全收集!许老板的楼要是也能这样就好了。",
+  "🏅 100% 全收集!比许老板的保交楼完成率还高。",
+  "🏅 全图鉴达成!许老板的债务清单都没你齐。",
+];
+const INTRO_JOKES = [
+  "顺便说一句:2.4 万亿,有人欠过,但没人花完过。",
+  "还有:这局游戏,比许老板的发布会靠谱。",
+  "记住规则,许老板就没记住过。",
+];
+/* 名称关键词专属吐槽(优先于标签池,高知名度商品各有专属句) */
+const NAME_JOKES = [
+  { keys:["时光机"], q:["许老板想回到借钱之前,可惜票卖完了。","许老板也想要一台,用来撤回 2017。","时光机?许老板研究了三年,最后买了张回程票(没回成)。"] },
+  { keys:["1元硬币"], q:["许老板也有一枚,和 2.4 万亿债放一起,谁也不理谁。"] },
+  { keys:["烂尾"], q:["这楼,许老板亲自选址,亲自烂尾,全程参与。","许老板的楼,广告语是「许你一个家」——结果真的只是许。","许老板的烂尾楼,比他的发布会多。","这烂尾楼,许老板起名「幸福里」,业主住进「后悔里」。","许老板的烂尾楼,施工队走了,传说留下了。","烂尾楼?许老板的置业顾问说:我们卖的是未来——未来没来。","许老板的烂尾楼,比他画的饼还多。","这楼烂尾三年,许老板的发布会开了三十场。","许老板的烂尾楼,风一吹,楼书先飞了。"] },
+  { keys:["冰泉"], q:["水还是那个水,债还是那个债。","许氏冰泉:卖水养队,队没了,水还在。","许老板的水,卖一瓶亏一瓶,但还是要卖——万一回本呢。","许氏冰泉:源头是山泉,去向是债。","这水许老板亲自代言,代言费先欠着。"] },
+  { keys:["足球","足校","球衣"], q:["许老板的球队,亚冠梦碎,换帅比换球衣勤。","这球场,许老板的球队赢过,也输过(主要是输)。","许氏足球:引援靠买,退场靠欠。","许老板的足球学校,毕业典礼在法院门口开。"] },
+  { keys:["学区房"], q:["许老板也卖过学区房,后来学区变荒地,房变空气。"] },
+  { keys:["航母"], q:["许老板的航母?他只有「航母级」的债务。","许老板的舰队,比他的施工队整齐。"] },
+  { keys:["歌舞团","礼服"], q:["许老板的歌舞团,节目单比他的债务清单还长。","许氏歌舞团:人美,舞美,账更美。"] },
+  { keys:["茅台","拉菲","罗曼尼","山崎"], q:["这酒,许老板在庆功宴上开过——那年他还在巅峰。","许老板的酒柜,后来整柜上了拍卖行。","许老板的珍藏,喝一瓶少一瓶,卖一瓶亏一瓶。","许老板的酒,从庆功喝到败诉,从茅台喝到散装。"] },
+  { keys:["空间站","天阁","太空酒店"], q:["许老板也想要空间站,先还债,再上天。","许老板的太空梦,和楼一样停留在图纸阶段。","许老板的空间站计划,和他的人生一样:升空失败。"] },
+  { keys:["黄金","金条"], q:["许老板的金条,早抵押给银行了,现在在别人的保险柜。","许老板的金库,现在是银行的营业厅。","许老板的黄金,在别人的保险柜里闪闪发光。","许老板的黄金储备,比他家的米多。"] },
+  { keys:["老冰棍"], q:["3 块钱的冰棍,许老板的债主都吃得起。","许老板的资产缩水速度,比冰棍化得还快。"] },
+  { keys:["大熊猫","熊猫"], q:["许老板养过的国宝,只有「负债」两个字。"] },
+  { keys:["怀表"], q:["许老板的表,停在 2021 年秋天,再没走过。","许老板的怀表,走时不准,走得比他的债主还急。","许老板的怀表链,拴不住时间,也拴不住债。"] },
+  { keys:["矿泉水"], q:["许老板跨界卖水那年,楼还卖得动;后来水卖不动了,楼也卖不动了。","许老板的水,广告打得比楼高,水卖得比楼快。"] },
+  { keys:["概念车","新能源车"], q:["许老板的车,量产前先量产了 PPT。","许老板的车,方向盘还没造出来,发布会已经开完了。","许老板的概念车,概念是「量产」,量产是「概念」。"] },
+  { keys:["普洱","茶叶","茶"], q:["许老板的茶,越陈越香,债越陈越贵。","许老板的茶室,谈崩过不少收购。"] },
+  { keys:["钻石","珠宝"], q:["许老板的钻石,拍卖行见。","许老板送出去的珠宝,后来又回到了拍卖行。","许老板的钻石,切割得比他的承诺还漂亮。"] },
+  { keys:["物业"], q:["许氏物业:电梯坏,是传统。","许氏物业:物业费照收,服务照停。","许氏物业:您呼叫的客服正在维权。"] },
+  { keys:["游艇","邮轮"], q:["许老板的游艇,在港口停了很久,说沉就沉(指股价)。","许老板的游艇,现在泊在法院的查封单上。"] },
+  { keys:["飞机","湾流","波音"], q:["许老板的私人飞机,载过他的巅峰,也载过传闻中的逃跑路线。","许老板的飞机,比他的楼先落地,也比他的楼先转手。","许老板的机队,编队飞行过,编队拍卖过。","许老板的飞机,加油比还债勤。"] },
+  { keys:["医院","药","疫苗"], q:["许老板需要的是「还债药」,还没研发出来。","许老板的药方:借钱,盖楼,再借钱。"] },
+  { keys:["学校","幼儿园","教学楼"], q:["许老板建过的学校,和楼一样等开学。","许老板的教育梦,比楼高,比债短。","许老板的学校,校训是「先还债,再开学」。","许老板的学校,操场还没建,债务先铺满了。"] },
+  { keys:["老干妈","辣条"], q:["许老板的债主,都靠辣条续命,等他还钱。"] },
+  { keys:["豪宅","别墅"], q:["许老板的豪宅,样板间比楼全。","许老板住过的豪宅,现在住着银行。"] },
+  { keys:["写字楼","大厦"], q:["许老板的大厦,楼顶的停机坪,只起飞过传闻。","许老板的写字楼,招租比招商勤。"] },
+  { keys:["墓地","殡葬"], q:["许老板的墓地,选在了业主维权群旁边(传说)。"] },
+  { keys:["幼儿园"], q:["许老板的幼儿园,孩子没等到开学,等到了停工通知。"] },
+  { keys:["健身房","瑜伽"], q:["许老板的健身卡,办了就没去过——忙着还债,没时间练。"] },
+  { keys:["保险"], q:["许老板的保险,理赔条款里写着「不保烂尾」。","许老板的保险单,受益人是法院。"] },
+  { keys:["基金","理财"], q:["许老板的理财,理着理着就没了。","许老板的基金,净值走势和他的楼一样:横盘,然后跌停。","许老板的基金净值,比他工地上的坑深。"] },
+  { keys:["上市庆功酒"], q:["许老板喝这酒那天,市值 3700 亿;现在,零头都不到。","这酒开过一瓶,恒大就上市了;再开一瓶,就……退了。","许老板的酒,一半敬上市,一半敬退市。"] },
+  { keys:["焖子"], q:["良子的快乐,一盘焖子,再配一勺麻酱。","焖子:良子说好,那就是好。","良子从小吃到大,焖子从小煎到大。"] },
+  { keys:["老八秘制"], q:["配方保密,吃就完了,别问,问就是奥利给。","嘎嘣脆,鸡肉味,奥利给!","老八同款,吃的不是汉堡,是勇气。"] },
+  { keys:["疯狂星期四"], q:["V 我 50,我自己去,不用麻烦你。","今天星期四,许老板的债主也在等疯狂星期四(疯狂催债)。","星期四的快乐,和许老板的股价无关。"] },
+  { keys:["电子木鱼"], q:["敲一下,功德+1;许老板敲一天,功德还是负的。","电子木鱼,积德效率比许老板的还债效率高。","功德不是敲出来的,是许老板欠出来的。"] },
+  { keys:["躺平沙发"], q:["躺平,是对资本最优雅的抵抗;许老板没法躺,他欠着。","这沙发一躺,许老板的债都不用愁了(反正愁也没用)。","躺平一时爽,一直躺平一直爽——许老板:羡慕。"] },
+];
+/* 动态吐槽模板(含商品名,每个商品文本唯一,零重复) */
+const XU_TEMPLATES = [
+  n => `许老板也买过${n},后来退了。`,
+  n => `${n}?许老板的比你的贵,也比你快没了。`,
+  n => `许老板同款${n},拍卖会常见。`,
+  n => `买${n}?许老板买过,买完就后悔了。`,
+  n => `许老板的${n},和楼一样:说停就停。`,
+  n => `这${n}许老板也想要,但得先还债。`,
+  n => `许老板的${n},最后都进了法院的清单。`,
+  n => `${n}?许老板看了一眼,说了句「先欠着」。`,
+  n => `许老板的${n},比他的发布会短命。`,
+  n => `${n},许老板巅峰期有一整套,现在只剩一张照片。`,
+  n => `许老板的${n},和恒驰一样:概念很丰满,交付很骨感。`,
+  n => `这${n},许老板买过,发票还在,东西没了。`,
+  n => `${n}?许老板点评过:「不错,能抵押吗?」`,
+  n => `许老板的${n},和他的信用一样:曾经很值钱。`,
+];
+function pickFixed(q, name){
+  let h = 0;
+  for (let i=0;i<name.length;i++) h = (h*31 + name.charCodeAt(i)) >>> 0;
+  return q[h % q.length];
+}
+function xuJokeFor(tags, name){
+  const nHit = NAME_JOKES.find(j => j.keys.some(k => name.includes(k)));
+  if (nHit) return pickFixed(nHit.q, name);
+  const tpl = pickFixed(XU_TEMPLATES, name);
+  return tpl(name);
+}
+
 /* ============ 存档 ============ */
 const SAVE_KEY = "spend24_save_v1";
 let save = loadSave();
@@ -1663,15 +1863,31 @@ function loadSave(){
     const s = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
     if (s) {
       const d = Object.assign({
-        unlocks:["rich","poor","middle"], stats:{games:0,wins:0,maxSingle:0}, dex:{}, tagCount:{}, achievements:[], achTime:{}, titleGot:{}, daily:{date:0,best:null}, dailyCount:0, cloudNick:"", sound:true, seenIntro:false, hiddenTriggered:0
+        unlocks:["rich","poor","middle"], stats:{games:0,wins:0,maxSingle:0}, dex:{}, tagCount:{}, achievements:[], achTime:{}, titleGot:{}, daily:{date:0,best:null}, dailyCount:0, cloudNick:"", hiddenSeen:[], theme:"vault", pauseSecs:0, refreshTotal:0, cloudTop:{}, dexFull:{}, sound:true, seenIntro:false, hiddenTriggered:0
       }, s);
       if (!d.unlocks.includes("middle")) d.unlocks.push("middle");
       return d;
     }
   } catch(e){}
-  return { unlocks:["rich","poor","middle"], stats:{games:0,wins:0,maxSingle:0}, dex:{}, tagCount:{}, achievements:[], achTime:{}, titleGot:{}, daily:{date:0,best:null}, dailyCount:0, cloudNick:"", sound:true, seenIntro:false, hiddenTriggered:0 };
+  return { unlocks:["rich","poor","middle"], stats:{games:0,wins:0,maxSingle:0}, dex:{}, tagCount:{}, achievements:[], achTime:{}, titleGot:{}, daily:{date:0,best:null}, dailyCount:0, cloudNick:"", hiddenSeen:[], theme:"vault", pauseSecs:0, refreshTotal:0, cloudTop:{}, dexFull:{}, sound:true, seenIntro:false, hiddenTriggered:0 };
 }
 function saveDirty(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){} }
+/* 背景主题 */
+const THEMES = [
+  { id:"vault",  icon:"🪵", name:"老钱庄", tip:"胡桃木 + 黄铜,旧账房的温度" },
+  { id:"velvet", icon:"🔴", name:"丝绒",   tip:"深红丝绒 + 金穗,拍卖行的反讽" },
+  { id:"classic",icon:"🌌", name:"经典",   tip:"原版紫黑,科技感" },
+];
+function applyTheme(){
+  const t = THEMES.some(x=>x.id===save.theme) ? save.theme : "vault";
+  document.body.className = document.body.className.replace(/\s*theme-\w+/g, "") + " theme-" + t;
+}
+function setTheme(id){
+  save.theme = id; saveDirty();
+  applyTheme();
+  sfx("buy");
+  renderSettings();
+}
 function dexCount(){ return Object.values(save.dex).reduce((s,a)=>s+a.length,0); }
 function dexPct(){ return TOTAL_KINDS ? Math.round(dexCount()/TOTAL_KINDS*1000)/10 : 0; }
 function isUnlocked(k){ return save.unlocks.includes(k); }
@@ -1840,9 +2056,11 @@ function dailyRuleText(rule){
 }
 function renderDaily(){
   if (timerInt) clearInterval(timerInt);
+  menuBg(false);
   refreshTitles();
   const ch = dailyChallenge();
   const today = (save.daily && save.daily.date === ch.date) ? save.daily : { best:null };
+  const joke = DAILY_JOKES[dailySeed() % DAILY_JOKES.length];
   $("app").innerHTML = `
     <h1>📅 每日挑战</h1>
     <div class="sub">每天一个固定挑战,次日 0 点刷新</div>
@@ -1853,6 +2071,7 @@ function renderDaily(){
       <div class="li"><span class="nm">🏆 今日最佳</span><span class="st">${today.best ? today.best + " 秒" : "未挑战"}</span></div>
       <div class="li"><span class="nm">🗓️ 累计完成</span><span class="st">${save.dailyCount || 0} 天</span></div>
     </div>
+    <div class="tiny" style="color:var(--gold);font-style:italic;margin-top:10px">💬 ${joke}</div>
     <div style="display:flex;gap:10px;margin-top:16px">
       <button class="btn btn-gold" onclick="startDaily()">🎮 开始挑战</button>
       <button class="btn btn-ghost" onclick="renderMenu()">🏠 返回</button>
@@ -1867,6 +2086,7 @@ function startDaily(){
 }
 
 /* ============ 渲染:主菜单 ============ */
+function menuBg(on){ document.body.classList.toggle("on-menu", !!on); }
 function randomLeague(){
   const pool = Object.keys(LEAGUES).filter(k=>!LEAGUES[k].hidden && isUnlocked(k));
   if (!pool.length) return Object.keys(LEAGUES).find(k=>!LEAGUES[k].hidden);
@@ -1929,8 +2149,10 @@ function cancelDraw(){
 }
 function renderMenu(){
   if (timerInt) clearInterval(timerInt);
+  menuBg(false);
   checkUnlocks();
   refreshTitles();
+  menuBg(true);
   const normals = Object.keys(LEAGUES).filter(k=>!LEAGUES[k].hidden);
   const unlockedN = normals.filter(k=>isUnlocked(k)).length;
   const achN = save.achievements.length, achT = ACH_LIST.length;
@@ -1965,6 +2187,7 @@ function renderMenu(){
 /* ============ 渲染:全部牌局列表 ============ */
 function renderLeagueList(){
   if (timerInt) clearInterval(timerInt);
+  menuBg(false);
   const normals = Object.keys(LEAGUES).filter(k=>!LEAGUES[k].hidden);
   $("app").innerHTML = `
     <h1>📋 全部牌局</h1>
@@ -1980,12 +2203,29 @@ function renderLeagueList(){
         </div>`;
       }).join("")}
     </div>
+    <div class="sec-title">— 秘密牌局(收到邀请函后解锁,解锁前保密)—</div>
+    <div class="league-grid">
+      ${HIDDEN.map(h=>{
+        const L = LEAGUES[h];
+        const seen = (save.hiddenSeen||[]).includes(h);
+        return `<div class="card-btn lg ${seen?"":"locked"}" onclick="${seen?`startLeague('${h}')`:`toast('🔒 尚未收到该局的邀请函')`}">
+          <div class="lg-top"><span class="lg-ico">${seen?L.icon:"❓"}</span><span class="lg-nm">${seen?L.name:"???"}</span></div>
+          <div class="lg-ds">${seen?L.desc:"神秘牌局,内容未知……"}</div>
+          <div class="lg-lock" style="color:var(--gold)">${seen?"✅ 已收到邀请":"🎲 等待邀请函"}</div>
+        </div>`;
+      }).join("")}
+    </div>
+    <div style="margin-top:14px">
+      <button class="btn btn-gold" onclick="showInvite()">🎲 尝试触发神秘邀请函</button>
+    </div>
+    <div class="tiny">秘密牌局不会出现在随机开局中,只能靠账房先生的邀请函进入;<br>收到过邀请函的牌局将在这里显示名称,之后可随时进入。</div>
     <div class="back" onclick="renderMenu()">← 返回主菜单</div>`;
 }
 
 /* ============ 渲染:图鉴 ============ */
 function renderDex(){
   if (timerInt) clearInterval(timerInt);
+  menuBg(false);
   $("app").innerHTML = `
     <h1>📔 图鉴</h1>
     <div class="sub">已收集 ${dexCount()} / ${TOTAL_KINDS} 种(${dexPct()}%)</div>
@@ -2009,12 +2249,14 @@ function renderDexLeague(k){
   const got = save.dex[k]||[];
   $("app").innerHTML = `
     <h1>${L.icon} ${L.name} 图鉴</h1>
-    <div class="sub">已收集 ${got.length} / ${P[k].length} 种</div>
+    <div class="sub">已收集 ${got.length} / ${P[k].length} 种 · 点击已收集商品查看详情</div>
     <div class="list">
-      ${P[k].map(x=>{
+      ${P[k].map((x,i)=>{
         const have = got.includes(x[0]);
-        return `<div class="li ${have?"done":"locked"}">
-          <span class="nm">${have ? x[2]+" "+x[0] : "❓ 未收集"}</span>
+        return `<div class="li ${have?"done":"locked"}" ${have?`onclick="showDexItem('${k}',${i})" style="cursor:pointer"`:""}>
+          <span class="nm">${have
+            ? `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${RARITY[x[4]].color};margin-right:6px;vertical-align:middle"></span>${x[2]} ${x[0]} <span style="font-size:9px;color:${RARITY[x[4]].color}">${RARITY[x[4]].name}</span>`
+            : "❓ 未收集"}</span>
           <span class="st">${have ? fmt(x[1]) : "???"}</span>
         </div>`;
       }).join("")}
@@ -2022,10 +2264,33 @@ function renderDexLeague(k){
     <div class="back" onclick="renderDex()">← 返回图鉴</div>
     <div class="back" onclick="renderMenu()">← 返回主菜单</div>`;
 }
+/* 图鉴商品详情弹窗(含许氏吐槽,无框浮层) */
+function showDexItem(k, idx){
+  const x = P[k][idx];
+  const got = (save.dex[k]||[]).includes(x[0]);
+  const r = RARITY[x[4]];
+  const joke = got ? xuJokeFor(x[3], x[0]) : null;
+  sfx("unlock");
+  $("modal").classList.remove("hidden");
+  $("modal").innerHTML = `
+    <div class="mbox ach-detail">
+      <div class="mi">${x[2]}</div>
+      <h2 style="color:var(--text);text-shadow:none">${x[0]}</h2>
+      <p style="font-size:13px;color:${r.color};margin:-6px 0 10px">${"★★★★".slice(0,x[4])} ${r.name} ${got ? "" : "· 未收集"}</p>
+      <p style="color:var(--text)">单价 <b style="color:var(--gold)">¥${fmt(x[1])}</b>/件 · 限购 ${fmtQty(x[6])}件<br>
+      标签:${x[3].join(" / ")}</p>
+      <p style="font-style:italic;color:var(--text)">「${x[5]}」</p>
+      ${joke ? `<p class="pause-quote">🎩 账房先生:「${joke}」</p>` : ""}
+      <div class="btns">
+        <button class="btn btn-gold" onclick="closeModal()">关闭</button>
+      </div>
+    </div>`;
+}
 
 /* ============ 渲染:成就 ============ */
 function renderAch(){
   if (timerInt) clearInterval(timerInt);
+  menuBg(false);
   $("app").innerHTML = `
     <h1>🏅 成就</h1>
     <div class="sub">${save.achievements.length} / ${ACH_LIST.length} 已达成</div>
@@ -2055,6 +2320,7 @@ function renderAch(){
 /* ============ 渲染:排行榜 ============ */
 function renderBoardMenu(){
   if (timerInt) clearInterval(timerInt);
+  menuBg(false);
   const ids = Object.keys(LEAGUES);
   $("app").innerHTML = `
     <h1>🏆 排行榜</h1>
@@ -2062,10 +2328,11 @@ function renderBoardMenu(){
     <div class="league-grid">
       ${ids.map(k=>{
         const L = LEAGUES[k];
+        const seen = !L.hidden || (save.hiddenSeen||[]).includes(k);
         const b = loadBoard(k);
         const best = b.length ? b[0].t + "s 最快" : "暂无记录";
-        return `<div class="card-btn lg" onclick="renderBoard('${k}')">
-          <div class="lg-top"><span class="lg-ico">${L.hidden?"❓":L.icon}</span><span class="lg-nm">${L.name}</span></div>
+        return `<div class="card-btn lg ${L.hidden&&!seen?"locked":""}" onclick="${seen?`renderBoard('${k}')`:`toast('🔒 尚未收到邀请函')`}">
+          <div class="lg-top"><span class="lg-ico">${seen?L.icon:"❓"}</span><span class="lg-nm">${seen?L.name:"???"}</span></div>
           <div class="lg-ds">🥇 ${best}</div>
         </div>`;
       }).join("")}
@@ -2074,6 +2341,7 @@ function renderBoardMenu(){
 }
 function renderBoard(id){
   if (timerInt) clearInterval(timerInt);
+  menuBg(false);
   const L = LEAGUES[id];
   const b = loadBoard(id);
   $("app").innerHTML = `
@@ -2105,11 +2373,15 @@ function renderBoard(id){
 /* ============ 渲染:设置 ============ */
 function renderSettings(){
   if (timerInt) clearInterval(timerInt);
+  menuBg(false);
   $("app").innerHTML = `
     <h1>⚙️ 设置</h1>
     <div class="list">
       <div class="set-row"><span>音效</span><span class="switch ${save.sound?"on":""}" onclick="toggleSound()"></span></div>
-      <div class="set-row"><span>☁️ 云榜昵称</span><input id="nickInput" value="${save.cloudNick}" maxlength="12" placeholder="留空则不上传" style="width:120px;background:#14111f;border:1px solid #3a3352;border-radius:8px;color:var(--text);padding:6px 10px;font-size:13px" onchange="saveNick(this.value)"></div>
+      <div class="set-row"><span>背景主题</span><span style="display:flex;gap:6px">
+        ${THEMES.map(t=>`<button class="qbtn" style="flex:0 0 auto;padding:6px 10px;font-size:11px;${save.theme===t.id?"background:linear-gradient(90deg,#e0a92e,var(--gold));color:#14111f;border:none":""}" onclick="setTheme('${t.id}')">${t.icon} ${t.name}</button>`).join("")}
+      </span></div>
+      <div class="set-row"><span>云榜昵称</span><input id="nickInput" value="${save.cloudNick}" maxlength="12" placeholder="留空则不上传" style="width:120px;background:#14111f;border:1px solid #3a3352;border-radius:8px;color:var(--text);padding:6px 10px;font-size:13px" onchange="saveNick(this.value)"></div>
       <div class="set-row"><span>云榜状态</span><span class="st" style="color:${CLOUD.enabled ? "var(--green)" : "var(--dim)"};font-size:11px">${CLOUD.enabled ? "已接入" : "未接入(见部署说明)"}</span></div>
       <div class="set-row"><span>开发者:解锁全部牌局</span><button class="qbtn" style="flex:0 0 auto;padding:6px 14px" onclick="devUnlock()">解锁</button></div>
       <div class="set-row"><span>开发者:重置全部存档</span><button class="qbtn" style="flex:0 0 auto;padding:6px 14px;color:var(--red)" onclick="devReset()">重置</button></div>
@@ -2130,7 +2402,8 @@ function saveNick(v){
 }
 function devUnlock(){
   Object.keys(LEAGUES).forEach(k=>{ if (!save.unlocks.includes(k)) save.unlocks.push(k); });
-  saveDirty(); toast("🔓 已解锁全部牌局"); renderMenu();
+  HIDDEN.forEach(h=>{ if (!(save.hiddenSeen||[]).includes(h)) save.hiddenSeen.push(h); });
+  saveDirty(); toast("🔓 已解锁全部牌局(含秘密牌局)"); renderMenu();
 }
 function devReset(){
   if (confirm("确定重置全部存档?排行榜、图鉴、成就、解锁都将清空。")){
@@ -2154,7 +2427,8 @@ function showIntro(){
       3. <b>刷新</b>换一手牌,但有读条——时间是唯一成本;<br>
       4. 花光 <b>2.4 万亿</b>即胜利,用时进排行榜;<br>
       5. 完成对局可解锁更多牌局,收集图鉴、达成成就;<br>
-      6. 偶尔,我会给你寄一封神秘邀请函……」</p>
+      6. 偶尔,我会给你寄一封神秘邀请函;<br>
+      7. <b>${INTRO_JOKES[Math.floor(Math.random()*INTRO_JOKES.length)]}</b>……」</p>
       <div class="btns">
         <button class="btn btn-gold" onclick="closeModal()">开始消费</button>
       </div>
@@ -2183,10 +2457,13 @@ function startLeague(id){
     timelimit: L.limit ? L.limit * 1000 : null,
     newAch: [],
     xuCount: 0, xuLanwei: 0,
+    paused: false, pauseAt: 0, pauseTotal: 0, pauseTick: null,
+    milestones: {},
   };
   deal(true);
   renderGame();
   if (timerInt) clearInterval(timerInt);
+  menuBg(false);
   timerInt = setInterval(tick, 100);
 }
 
@@ -2204,7 +2481,7 @@ function deal(first){
 
 /* 购买面板 */
 function showBuy(i){
-  if (S.done || S.refilling) return;
+  if (S.done || S.refilling || S.paused) return;
   const c = S.cards[i];
   if (c.sold) return;
   if (S.daily){
@@ -2222,9 +2499,10 @@ function renderBuyModal(){
   const canAfford = maxNoOver >= 1;
   $("modal").classList.remove("hidden");
   $("modal").innerHTML = `
-    <div class="mbox">
+    <div class="mbox" style="border-color:${RARITY[c.r].color};box-shadow:0 0 26px ${RARITY[c.r].color}33">
       <div class="mi">${c.i}</div>
       <h2>${c.n}</h2>
+      <p style="font-size:12px;color:${RARITY[c.r].color};margin:-6px 0 10px">${"★★★★".slice(0,c.r)} ${RARITY[c.r].name}</p>
       <p>单价 <b style="color:var(--gold)">¥${fmt(c.p)}</b>/件 · 本局限购 ${fmtQty(c.max)}件<br>
       剩余预算 ¥${fmt(remain)}${canAfford ? " · 最多可买 " + fmtQty(maxNoOver) + " 件" : " · 不够1件,加满1件收尾(略超支,算送的)"}</p>
       <div class="stepper">
@@ -2327,12 +2605,28 @@ function confirmBuy(){
   const cardEl = $("card_" + buyState.ci);
   if (cardEl) cardEl.classList.add("sold");
   toast(`💸 已购 ${fmtQty(qty)}件 ${c.n} · ¥${fmt(total)}`);
+  /* 进度里程碑插话(25/50/75/90,每局各一次) */
+  const pctNow = S.spent / TOTAL * 100;
+  [25,50,75,90].forEach(m=>{
+    if (pctNow >= m && !S.milestones[m]){
+      S.milestones[m] = true;
+      const qs = MILESTONE_QUOTES[m];
+      setTimeout(()=>toast("🎩 " + qs[Math.floor(Math.random()*qs.length)]), 600);
+    }
+  });
+  /* 图鉴全收集彩蛋(每局首次) */
+  const lfull = (save.dex[S.id]||[]).length >= P[S.id].length;
+  if (lfull && !save.dexFull[S.id]){
+    save.dexFull[S.id] = true; saveDirty();
+    const qs = DEX_FULL_QUOTES;
+    setTimeout(()=>toast(qs[Math.floor(Math.random()*qs.length)]), 1200);
+  }
   if (S.spent >= TOTAL) finish(true);
   else updateHUD();
 }
 
 function undo(){
-  if (S.done || S.refilling || !S.bought.length) return;
+  if (S.done || S.refilling || S.paused || !S.bought.length) return;
   const last = S.bought.pop();
   S.spent -= last.price * last.qty;
   S.count -= last.qty;
@@ -2345,13 +2639,20 @@ function undo(){
 }
 
 function doRefresh(){
-  if (S.done || S.refilling) return;
+  if (S.done || S.refilling || S.paused) return;
   if (S.daily){
     const r = S.daily.rules.find(x=>x.type==="refresh");
     if (r && S.refills >= r.n){ toast("🔄 今日挑战:刷新次数已用尽(" + r.n + "次)"); return; }
   }
   S.refilling = true;
   S.refills++;
+  save.refreshTotal = (save.refreshTotal||0) + 1;
+  REFRESH_MILESTONES.forEach(m=>{
+    if (save.refreshTotal === m.n){
+      const qs = m.q;
+      toast("🔄 " + qs[Math.floor(Math.random()*qs.length)]);
+    }
+  });
   S.refreshEnd = performance.now() + S.L.refresh * 1000;
   sfx("refresh");
   const btn = $("refBtn");
@@ -2363,11 +2664,15 @@ function doRefresh(){
 }
 
 function renderGame(){
+  menuBg(false);
   const L = S.L;
   $("app").innerHTML = `
     <div class="topbar">
       <span class="lname">${L.icon} ${L.name} ${L.hidden?"· 隐藏局":""} ${S.daily?"· 📅每日挑战":""}</span>
-      <span class="timer" id="timerEl" style="color:var(--gold)">⏱ 0.0s</span>
+      <span style="display:flex;gap:8px;align-items:center">
+        <span class="timer" id="timerEl" style="color:var(--gold)">⏱ 0.0s</span>
+        <button class="pause-btn" onclick="pauseGame()" title="暂停">⏸</button>
+      </span>
     </div>
     ${S.daily ? `<div class="tiny" style="margin:2px 0 10px;color:var(--gold)">📅 ${S.daily.rules.map(dailyRuleText).join(" · ")}</div>` : ""}
     <div class="pbar-wrap"><div class="pbar" id="pbarEl" style="width:0%"></div></div>
@@ -2380,7 +2685,7 @@ function renderGame(){
       </div>
       <button class="btn btn-ghost" id="undoBtn" onclick="undo()">↩️ 撤销上一笔</button>
     </div>
-    <div class="shopline"><span id="cartEl"></span><span class="u" onclick="renderMenu()">放弃对局</span></div>`;
+    <div class="shopline"><span id="cartEl"></span><span class="u" onclick="confirmQuit()">放弃对局</span></div>`;
   renderGrid();
   updateHUD();
 }
@@ -2389,13 +2694,13 @@ function renderGrid(){
   const L = S.L;
   const bigTh = S.big.length ? S.big[Math.floor(S.big.length/2)][1] : Infinity;
   $("gridEl").innerHTML = S.cards.map((c,i)=>`
-    <div class="card ${c.p >= bigTh ? "big":""} ${c.sold?"sold":""}" id="card_${i}" onclick="showBuy(${i})" style="${c.sold?"":`border-color:${L.border}`}">
+    <div class="card ${c.p >= bigTh ? "big":""} ${c.sold?"sold":""}" id="card_${i}" onclick="showBuy(${i})" style="border-color:${RARITY[c.r].color};--rc:${RARITY[c.r].color}">
       <div class="ico">${c.i}</div>
       <div class="nm">${c.n}</div>
       <div class="pr">¥${fmt(c.p)}/件</div>
-      <div class="tg">${c.t.join(" / ")}</div>
+      <div class="tg" style="border:1px solid ${L.border}">${c.t.join(" / ")}</div>
       <div class="ds">${c.d}</div>
-      <div class="r5">${"★★★★".slice(0,c.r)}${c.r===4?"传说":c.r===3?"史诗":c.r===2?"稀有":"普通"} · 限购${fmtQty(c.max)}件</div>
+      <div class="r5" style="color:${RARITY[c.r].color}">${"★★★★".slice(0,c.r)}${RARITY[c.r].name} <span style="color:var(--dim)">· 限购${fmtQty(c.max)}件</span></div>
     </div>`).join("");
 }
 
@@ -2413,6 +2718,7 @@ function updateHUD(){
 
 function tick(){
   if (!S || S.done) return;
+  if (S.paused) return; // 暂停中:计时冻结、限时判定暂停
   const el = performance.now() - S.t0;
   const secs = el / 1000;
   if (S.timelimit && el >= S.timelimit) { finish(false); return; }
@@ -2440,11 +2746,80 @@ function tick(){
   }
 }
 
+/* 暂停 */
+function pauseGame(){
+  if (!S || S.done || S.paused || S.refilling) return;
+  S.paused = true;
+  S.pauseAt = performance.now();
+  sfx("invite");
+  const sleep = Math.random() < 0.05; // 5% 彩蛋:账房先生睡着了
+  const quote = sleep
+    ? "账房先生睡着了……他梦到许老板在还债。"
+    : PAUSE_QUOTES[Math.floor(Math.random()*PAUSE_QUOTES.length)];
+  const L = S.L;
+  const cart = S.bought.slice(-3).map(b=>b.name).join("、") || "空";
+  $("modal").classList.remove("hidden");
+  $("modal").innerHTML = `
+    <div class="mbox">
+      <div class="mi">${sleep ? "😴" : "⏸"}</div>
+      <h2>${sleep ? "账房先生睡着了" : "对局暂停"}</h2>
+      <p class="pause-quote">「${quote}」</p>
+      <p class="pause-fact" id="pauseFact">${pauseFact(0)}</p>
+      <p style="font-size:11px;color:var(--dim);line-height:2">
+        ${L.icon} ${L.name} · 已花 ${fmt(S.spent)} · ${S.kinds} 种 · 刷新 ${S.refills} 次<br>
+        本局已暂停 <b id="pauseSec" style="color:var(--gold)">0</b> 秒 · 累计暂停 <b style="color:var(--gold)">${Math.round(save.pauseSecs||0)}</b> 秒<br>
+        🛒 购物车:${cart}
+      </p>
+      <div class="btns">
+        <button class="btn btn-gold" onclick="resumeGame()">▶ 继续游戏</button>
+        <button class="btn btn-ghost" onclick="resumeGame();renderMenu()">🏠 放弃回主菜单</button>
+      </div>
+    </div>`;
+  S.pauseTick = setInterval(()=>{ // 每秒刷新暂停秒数与冷知识(每5秒换一条)
+    const sec = Math.round((performance.now() - S.pauseAt) / 1000);
+    const el = $("pauseSec"); if (el) el.textContent = sec;
+    const f = $("pauseFact"); if (f && sec > 0 && sec % 5 === 0) f.textContent = pauseFact(sec);
+  }, 1000);
+}
+function resumeGame(){
+  if (!S || !S.paused) return;
+  const pausedSec = (performance.now() - S.pauseAt) / 1000;
+  S.t0 += pausedSec * 1000; // 冻结的暂停时间从总用时中扣除
+  S.pauseTotal += pausedSec;
+  save.pauseSecs = (save.pauseSecs||0) + pausedSec;
+  saveDirty();
+  S.paused = false;
+  clearInterval(S.pauseTick); S.pauseTick = null;
+  closeModal();
+  sfx("buy");
+}
+
+/* 放弃对局确认(带梗) */
+function confirmQuit(){
+  if (!S || S.done) return;
+  const q = QUIT_QUOTES[Math.floor(Math.random()*QUIT_QUOTES.length)];
+  sfx("invite");
+  $("modal").classList.remove("hidden");
+  $("modal").innerHTML = `
+    <div class="mbox">
+      <div class="mi">🏠</div>
+      <h2>放弃这局?</h2>
+      <p class="pause-quote">「${q}」</p>
+      <p style="font-size:11px;color:var(--dim)">已花 ${fmt(S.spent)}(${(S.spent/TOTAL*100).toFixed(1)}%) · 放弃后本局不计入排行榜</p>
+      <div class="btns">
+        <button class="btn btn-gold" onclick="closeModal()">继续败家</button>
+        <button class="btn btn-ghost" onclick="closeModal();renderMenu()">确定放弃</button>
+      </div>
+    </div>`;
+}
+
 /* ============ 结算 ============ */
 function finish(win){
   if (S.done) return;
+  menuBg(false);
   S.done = true;
   if (timerInt) clearInterval(timerInt);
+  menuBg(false);
   const secs = (performance.now() - S.t0) / 1000;
   const L = S.L;
   save.stats.games++;
@@ -2492,7 +2867,18 @@ function finish(win){
     const title = currentTitle();
     billData = { lid:S.id, g, secs:+secs.toFixed(1), target:Math.round(target), kinds:S.kinds, count:S.count, refills:S.refills, spent:S.spent, por, egg:egg?egg.msg:null, title:title?title.n:null, rank:rankIdx>=0?rankIdx+1:null, date:new Date().toLocaleDateString() };
     if (win && !S.daily && CLOUD.enabled && save.cloudNick){
-      cloudSubmit({ lid:S.id, t:billData.secs, r:billData.refills, n:billData.kinds });
+      cloudSubmit({ lid: S.id, t: billData.secs, r: billData.refills, n: billData.kinds });
+      /* 云榜登顶检测(每局首次) */
+      const topLid = S.id;
+      setTimeout(()=>{
+        cloudFetch(topLid, list=>{
+          if (list && list.length && list[0].nickname === save.cloudNick && !save.cloudTop[topLid]){
+            save.cloudTop[topLid] = true; saveDirty();
+            const qs = CLOUD_TOP_QUOTES;
+            toast(qs[Math.floor(Math.random()*qs.length)]);
+          }
+        });
+      }, 2000);
     }
     $("app").innerHTML = `
       <div class="result">
@@ -2505,6 +2891,7 @@ function finish(win){
         <div class="row"><span>💰 总花费</span><span>${fmt(S.spent)}${S.spent > TOTAL ? ' <span style="color:var(--green)">(超支)</span>' : ""}</span></div>
         <div class="row"><span>🎨 消费画像</span><span style="text-align:right">${por}</span></div>
         <div class="quote">🎩 账房先生:「${q}」</div>
+        ${S.spent > TOTAL ? `<div class="quote" style="color:var(--red)">💸 ${OVERSPEND_QUOTES[Math.floor(Math.random()*OVERSPEND_QUOTES.length)]}</div>` : ""}
         ${egg ? `<div class="quote" style="color:var(--gold)">💬 彩蛋对话:「${egg.msg}」</div>` : ""}
         ${S.newAch.length ? `<div class="board"><h3>🏅 新成就</h3>${S.newAch.map(id=>`<div class="li"><span class="nm ach-new">${ACH[id].icon} ${ACH[id].n}</span><span class="st" style="color:var(--gold)">达成!</span></div>`).join("")}</div>` : ""}
         ${newUnlocks.length ? `<div class="board"><h3>🔓 新牌局</h3>${newUnlocks.map(L2=>`<div class="li"><span class="nm">${L2.icon} ${L2.name}</span><span class="st" style="color:var(--green)">已解锁</span></div>`).join("")}</div>` : ""}
@@ -2586,7 +2973,7 @@ function drawBillCanvas(){
   const b = billData;
   const W = 750;
   let H = 1150;
-  const tops = (S && S.bought ? S.bought.map(x=>({ name:x.name, amt:x.price*x.qty })).sort((a,c)=>c.amt-a.amt).slice(0,8) : []);
+  const tops = (S && S.bought ? S.bought.map(x=>({ name:x.name, amt:x.price*x.qty, r:x.obj?x.obj[4]:1 })).sort((a,c)=>c.amt-a.amt).slice(0,8) : []);
   H += tops.length * 56 + (b.egg ? 90 : 0) + (b.title ? 60 : 0);
   const cv = document.createElement("canvas");
   cv.width = W; cv.height = H;
@@ -2661,6 +3048,8 @@ function drawBillCanvas(){
   ctx.fillStyle = "#f6c453"; ctx.font = "bold 28px 'Microsoft YaHei',sans-serif";
   ctx.fillText("🛒 消费 TOP " + tops.length, 60, y); y += 48;
   tops.forEach((t, i)=>{
+    ctx.fillStyle = RARITY[t.r] ? RARITY[t.r].color : "#c0c4cc";
+    ctx.beginPath(); ctx.arc(48, y-9, 6, 0, 7); ctx.fill();
     ctx.fillStyle = "#eae6f5"; ctx.font = "24px 'Microsoft YaHei',sans-serif";
     ctx.fillText((i+1) + ". " + t.name, 60, y);
     ctx.textAlign = "right";
@@ -2669,14 +3058,15 @@ function drawBillCanvas(){
     ctx.textAlign = "left";
     y += 56;
   });
-  /* 底部 */
+  /* 底部 slogan(随机许氏版) */
   y += 20;
   ctx.strokeStyle = "rgba(246,196,83,.4)"; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(60, y); ctx.lineTo(W-60, y); ctx.stroke();
   y += 56;
   ctx.textAlign = "center";
   ctx.fillStyle = "#f6c453"; ctx.font = "bold 30px 'Microsoft YaHei',sans-serif";
-  ctx.fillText("—— 你能花光 2.4 万亿吗?——", W/2, y); y += 52;
+  const slogan = BILL_SLOGANS[Math.floor(Math.random()*BILL_SLOGANS.length)];
+  ctx.fillText(slogan, W/2, y); y += 52;
   ctx.fillStyle = "#8f88a8"; ctx.font = "24px 'Microsoft YaHei',sans-serif";
   ctx.fillText("《如何花光2.4万亿》", W/2, y);
   return cv;
@@ -2740,6 +3130,7 @@ function showInvite(){
   const h = HIDDEN[Math.floor(Math.random()*HIDDEN.length)];
   const L = LEAGUES[h];
   save.hiddenTriggered++;
+  if (!(save.hiddenSeen||[]).includes(h)){ save.hiddenSeen.push(h); saveDirty(); } // 收到邀请即解锁名称显示
   const first = save.hiddenTriggered === 1;
   if (first) unlockAch("hidden_get");
   if (save.hiddenTriggered <= 5) unlockAch("lucky");
@@ -2751,7 +3142,9 @@ function showInvite(){
     <div class="mbox">
       <div class="mi">🎩</div>
       <h2>神秘邀请函</h2>
-      <p>「听说你是消费天才?<br>我在暗处开了一个私局——<br><b style="color:var(--gold)">${L.name}</b>。<br>${L.desc}。敢来试试吗?」</p>
+      <p>${h === "xu"
+        ? `「听说你能花光 2.4 万亿?许老板都做不到。<br>我这儿有个局,<b style="color:var(--gold)">金碧辉煌</b>——<br>敢来试试吗?」`
+        : `「听说你是消费天才?<br>我在暗处开了一个私局——<br><b style="color:var(--gold)">${L.name}</b>。<br>${L.desc}。敢来试试吗?」`}</p>
       <div class="btns">
         <button class="btn btn-gold" onclick="closeModal();startLeague('${h}')">接受邀请</button>
         <button class="btn btn-ghost" onclick="closeModal()">婉拒</button>
@@ -2775,6 +3168,7 @@ function maybeTriggerHidden(){
 }
 
 /* ============ 启动 ============ */
+applyTheme();
 renderMenu();
 if (!save.seenIntro){
   save.seenIntro = true; saveDirty();
